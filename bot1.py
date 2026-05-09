@@ -496,43 +496,71 @@ def calculate_cost_result(message):
           f"eur_rate={eur_rate}, usd_rate={usd_rate}, usdt_percent={usdt_percent}")
 
     try:
-        if usd_rate == 0 or eur_rate == 0:
-            raise ValueError("Курсы не могут быть нулевыми")
-        if usdt_received <= 0:
-            raise ValueError("Укажите количество полученных USDT")
+        if currency == 'USD':
+            if usdt_received <= 0:
+                raise ValueError("Укажите количество полученных USDT")
+            # Для USD: себестоимость = сумма USD * (1 + % USDT / 100)
+            sebestoimost_raw = amount * (1 + usdt_percent / 100)
+            sebestoimost = round(sebestoimost_raw, 2)
+            ostatok = round(usdt_received - sebestoimost, 2)
+            # Кешбек = 1% от суммы в USD
+            cashback_usd = round(amount * 0.01, 3)
+            pribyl = ostatok
+        else:
+            if usd_rate == 0 or eur_rate == 0:
+                raise ValueError("Курсы не могут быть нулевыми")
+            if usdt_received <= 0:
+                raise ValueError("Укажите количество полученных USDT")
 
-        # Промежуточные расчёты
-        eur_to_kzt        = amount * eur_rate
-        kzt_to_usd        = eur_to_kzt / usd_rate
-        # ✅ ИСПРАВЛЕНО: правильный коэффициент (1 + %) вместо магической строки
-        sebestoimost_raw  = kzt_to_usd * (1 + usdt_percent / 100)
-        sebestoimost      = round(sebestoimost_raw, 2)
+            # Промежуточные расчёты
+            eur_to_kzt        = amount * eur_rate
+            kzt_to_usd        = eur_to_kzt / usd_rate
+            # ✅ ИСПРАВЛЕНО: правильный коэффициент (1 + %) вместо магической строки
+            sebestoimost_raw  = kzt_to_usd * (1 + usdt_percent / 100)
+            sebestoimost      = round(sebestoimost_raw, 2)
 
-        ostatok           = round(usdt_received - sebestoimost, 2)
+            ostatok           = round(usdt_received - sebestoimost, 2)
 
-        # ✅ Кешбек = 1% от суммы в EUR, переведённый в USD по формуле EUR→USD
-        cashback_eur      = amount * 0.01
-        cashback_usd      = round(cashback_eur * eur_rate / usd_rate, 3)
+            # ✅ Кешбек = 1% от суммы в EUR, переведённый в USD по формуле EUR→USD
+            cashback_eur      = amount * 0.01
+            cashback_usd      = round(cashback_eur * eur_rate / usd_rate, 3)
 
-        pribyl            = round(ostatok + cashback_usd, 2)
+            pribyl            = round(ostatok + cashback_usd, 2)
 
-        resp = (
-            f"✅ *Расчёт себестоимости*\n"
-            f"───────────────────\n"
-            f"💳 Оплата: `{amount:,.0f} {currency}`\n"
-            f"💰 Получили USDT: `{usdt_received:,.0f}`\n"
-            f"📊 Комиссия USDT: `{usdt_percent:.4f}%`\n"
-            f"───────────────────\n"
-            f"{currency}→KZT: `{amount:,.0f}` × `{eur_rate:.2f}` = `{eur_to_kzt:,.2f} ₸`\n"
-            f"KZT→USD: `{eur_to_kzt:,.2f}` ÷ `{usd_rate:.2f}` = `{kzt_to_usd:,.4f}`\n"
-            f"+ комиссия {usdt_percent:.4f}%: `{kzt_to_usd:,.4f}` × `{1 + usdt_percent/100:.6f}` = `{sebestoimost_raw:,.4f}`\n"
-            f"───────────────────\n"
-            f"💵 Себес: `{sebestoimost:,.2f}`\n"
-            f"📊 Остаток USD: `{ostatok:,.2f}`\n"
-            f"💸 Кешбек: `{cashback_eur:.2f} EUR` × `{eur_rate:.2f}` ÷ `{usd_rate:.2f}` = `{cashback_usd:.3f} USD`\n"
-            f"───────────────────\n"
-            f"🚀 Прибыль: `{pribyl:,.2f} USD`"
-        )
+        if currency == 'USD':
+            resp = (
+                f"✅ *Расчёт себестоимости*\n"
+                f"───────────────────\n"
+                f"💳 Оплата: `{amount:,.0f} {currency}`\n"
+                f"💰 Получили USDT: `{usdt_received:,.0f}`\n"
+                f"📊 Комиссия USDT: `{usdt_percent:.4f}%`\n"
+                f"───────────────────\n"
+                f"Себестоимость: `{amount:,.0f}` × `{1 + usdt_percent/100:.6f}` = `{sebestoimost_raw:,.4f}`\n"
+                f"───────────────────\n"
+                f"💵 Себес: `{sebestoimost:,.2f}`\n"
+                f"📊 Остаток USD: `{ostatok:,.2f}`\n"
+                f"💸 Кешбек: `{amount:,.0f}` × `0.01` = `{cashback_usd:.3f} USD`\n"
+                f"───────────────────\n"
+                f"🚀 Прибыль: `{pribyl:,.2f} USD`"
+            )
+        else:
+            resp = (
+                f"✅ *Расчёт себестоимости*\n"
+                f"───────────────────\n"
+                f"💳 Оплата: `{amount:,.0f} {currency}`\n"
+                f"💰 Получили USDT: `{usdt_received:,.0f}`\n"
+                f"📊 Комиссия USDT: `{usdt_percent:.4f}%`\n"
+                f"───────────────────\n"
+                f"{currency}→KZT: `{amount:,.0f}` × `{eur_rate:.2f}` = `{eur_to_kzt:,.2f} ₸`\n"
+                f"KZT→USD: `{eur_to_kzt:,.2f}` ÷ `{usd_rate:.2f}` = `{kzt_to_usd:,.4f}`\n"
+                f"+ комиссия {usdt_percent:.4f}%: `{kzt_to_usd:,.4f}` × `{1 + usdt_percent/100:.6f}` = `{sebestoimost_raw:,.4f}`\n"
+                f"───────────────────\n"
+                f"💵 Себес: `{sebestoimost:,.2f}`\n"
+                f"📊 Остаток USD: `{ostatok:,.2f}`\n"
+                f"💸 Кешбек: `{cashback_eur:.2f} EUR` × `{eur_rate:.2f}` ÷ `{usd_rate:.2f}` = `{cashback_usd:.3f} USD`\n"
+                f"───────────────────\n"
+                f"🚀 Прибыль: `{pribyl:,.2f} USD`"
+            )
         user_data.pop(uid, None)
         bot.send_message(uid, resp, parse_mode="Markdown", reply_markup=main_menu(uid))
 
@@ -766,15 +794,21 @@ def process_steps(message):
                 raise ValueError('USDT должно быть больше 0')
             print(f"DEBUG cost_usdt raw={repr(raw_text)} parsed={usdt_received}")
             user_data[uid]['usdt_received'] = usdt_received
-            user_data[uid]['step'] = 'cost_eur_rate'
             currency = user_data[uid].get('currency', 'EUR')
-            if currency == 'EUR':
-                rate_label = '€ (EUR)'
+            if currency == 'USD':
+                user_data[uid]['step'] = 'cost_usdt_percent'
+                bot.send_message(uid, f"✅ Принято: `{usdt_received:,.0f} USDT`\n\n"
+                                      f"📊 Укажите курс USDT:\n\nПример: `0.15` или `0.15%`\nЕсли не знаете, используйте `0.5`.",
+                                 parse_mode="Markdown", reply_markup=back_kb())
             else:
-                rate_label = f'{currency} → ₸'
-            bot.send_message(uid, f"✅ Принято: `{usdt_received:,.0f} USDT`\n\n"
-                                  f"💶 Укажите курс {rate_label}:\n\nПример: `543`",
-                             parse_mode="Markdown", reply_markup=back_kb())
+                user_data[uid]['step'] = 'cost_eur_rate'
+                if currency == 'EUR':
+                    rate_label = '€ (EUR)'
+                else:
+                    rate_label = f'{currency} → ₸'
+                bot.send_message(uid, f"✅ Принято: `{usdt_received:,.0f} USDT`\n\n"
+                                      f"💶 Укажите курс {rate_label}:\n\nПример: `543`",
+                                 parse_mode="Markdown", reply_markup=back_kb())
         except Exception as e:
             print(f"DEBUG cost_usdt parse error: {e} raw={repr(text)}")
             bot.send_message(uid, "⚠️ Введите корректное число\n\nПример: `9033` или `9,033`", parse_mode="Markdown")
@@ -798,7 +832,7 @@ def process_steps(message):
             usd_rate = parse_number(text)
             user_data[uid]['usd_rate'] = usd_rate
             user_data[uid]['step'] = 'cost_usdt_percent'
-            bot.send_message(uid, "📊 Укажите % USDT:\n\nПример: `0.15` или `0.15%`\nЕсли не знаете, используйте `0.5`.",
+            bot.send_message(uid, "📊 Укажите курс USDT:\n\nПример: `0.15` или `0.15%`\nЕсли не знаете, используйте `0.5`.",
                              parse_mode="Markdown", reply_markup=back_kb())
         except:
             bot.send_message(uid, "⚠️ Введите корректное число\n\nПример: `462.3`", parse_mode="Markdown")
